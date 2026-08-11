@@ -114,7 +114,11 @@ else
   pip install -q "$devel_wheel"
 fi
 
-site_packages=$("$python" -c 'import site; print(site.getsitepackages()[0])')
+# Must be the venv interpreter, not "$python": the wheels are installed into the
+# venv, and the extension's RPATH ($ORIGIN/../../../lib) only resolves
+# libcudaqMLIR.so when it is installed alongside them.
+site_packages=$("$venv_dir/bin/python" -c 'import site; print(site.getsitepackages()[0])')
+echo "Installing into site-packages: $site_packages"
 
 # The out-of-tree example project that gets built against the installed wheels.
 # Package / module names and the install component match its CMake targets.
