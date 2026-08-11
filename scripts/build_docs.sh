@@ -281,6 +281,29 @@ if [ "$docs_exit_code" -eq "0" ]; then
         else
             echo "Warning: llms.txt not found in $CUDAQ_REPO_ROOT, skipping copy."
         fi
+
+        # Generate llms-full.txt by concatenating the markdown files that llms.txt
+        # links to. Links in llms.txt are written relative to the site root
+        # (e.g. latest/using/quick_start.md); the built docs in $DOCS_INSTALL_PREFIX
+        # correspond to that latest/ prefix.
+        if [ -f "$DOCS_INSTALL_PREFIX/llms.txt" ]; then
+            llms_full_file="$DOCS_INSTALL_PREFIX/llms-full.txt"
+            rm -f "$llms_full_file"
+            grep -oE '\]\(latest/[^)]+\.md\)' "$DOCS_INSTALL_PREFIX/llms.txt" | \
+            sed -e 's|^](latest/||' -e 's|)$||' | while read -r md_path; do
+                if [ -f "$DOCS_INSTALL_PREFIX/$md_path" ]; then
+                    printf '\n\n<!-- Source: %s -->\n\n' "$md_path" >> "$llms_full_file"
+                    cat "$DOCS_INSTALL_PREFIX/$md_path" >> "$llms_full_file"
+                else
+                    echo "Warning: $md_path is referenced in llms.txt but was not found, skipping it in llms-full.txt."
+                fi
+            done
+            if [ -f "$llms_full_file" ]; then
+                echo "Generated llms-full.txt in $DOCS_INSTALL_PREFIX."
+            else
+                echo "Warning: no markdown files were found to generate llms-full.txt."
+            fi
+        fi
     else
         echo "Markdown documentation encountered issues."
     fi

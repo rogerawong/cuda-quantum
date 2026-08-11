@@ -149,6 +149,18 @@ jobs:
           rm -rf "$target_folder"
           unzip -d "$target_folder" "${{ steps.artifacts.outputs.docs_archive }}"
 
+          # Keep a copy of llms.txt (and llms-full.txt) at the site root when
+          # updating the latest docs: the llms.txt convention places the file at
+          # the root, and its links are written relative to the root.
+          if [ "$target_folder" == "latest" ]; then
+            for llms_file in llms.txt llms-full.txt; do
+              if [ -f "$target_folder/$llms_file" ]; then
+                cp "$target_folder/$llms_file" "$llms_file"
+                git add "$llms_file"
+              fi
+            done
+          fi
+
           git config --global user.name "cuda-quantum-bot"
           git config --global user.email "cuda-quantum-bot@users.noreply.github.com"
 
